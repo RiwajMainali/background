@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ambient Dashboard</title>
+<style>
+
+:root {
+  --bg:       #08080e;
+  --text:     #dddde9;
+  --dim:      #52526a;
+  --article:  #9999b0;
+  --muted:    #1e1e2e;
+  --accent:   #e07a5f;
+  --serif:    Georgia, 'Times New Roman', serif;
+  --sans:     -apple-system, 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overflow: hidden;
+}
+
+#shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  padding: 3.5vh 5.5vw 3vh;
+}
+
+/* ── Header ────────────────────────────────────────── */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+#pill {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--accent);
+  font-size: clamp(0.65rem, 0.85vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: color 0.8s ease;
+}
+
+#pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  animation: throb 2.4s ease-in-out infinite;
+}
+
+@keyframes throb {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.22; }
+}
+
+#clock { text-align: right; }
+
+#clock-time {
+  font-size: clamp(1.5rem, 2.3vw, 3rem);
+  font-weight: 200;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+#clock-date {
+  font-size: clamp(0.6rem, 0.75vw, 0.85rem);
+  color: var(--dim);
+  letter-spacing: 0.07em;
+  margin-top: 0.35em;
+}
+
+/* ── Main (default categories) ─────────────────────── */
+main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4vh 0;
+  transition: opacity 0.85s ease;
+  min-height: 0;
+}
+
+main.out { opacity: 0; }
+
+#headline {
+  font-family: var(--serif);
+  font-size: clamp(1.8rem, 4.8vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.17;
+  color: var(--text);
+  max-width: 86%;
+  margin-bottom: 2.8vh;
+}
+
+#headline a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+
+#headline a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+#summary {
+  font-size: clamp(0.88rem, 1.35vw, 1.5rem);
+  line-height: 1.8;
+  color: var(--dim);
+  max-width: 62%;
+  white-space: pre-wrap;
+}
+
+/* ── Main — Wikipedia article variant ──────────────── */
+main.article {
+  justify-content: flex-start;
+  padding-top: 2vh;
+  overflow: hidden;
+}
+
+main.article #headline {
+  font-size: clamp(1.4rem, 2.8vw, 3.2rem);
+  max-width: 90%;
+  margin-bottom: 2vh;
+  line-height: 1.2;
+}
+
+main.article #summary {
+  font-size: clamp(0.85rem, 1.15vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--article);
+  max-width: 92%;
+  column-count: 2;
+  column-gap: 4vw;
+  column-fill: auto;
+  height: 100%;
+}
+
+/* ── Main — Hacker News thread variant ─────────────── */
+main.thread {
+  justify-content: flex-start;
+  padding-top: 2vh;
+  overflow: hidden;
+}
+
+main.thread #headline {
+  font-size: clamp(1.4rem, 2.6vw, 3rem);
+  max-width: 90%;
+  margin-bottom: 1.4vh;
+  line-height: 1.2;
+}
+
+main.thread #summary {
+  font-size: clamp(0.82rem, 1.1vw, 1.15rem);
+  line-height: 1.6;
+  color: var(--article);
+  max-width: 80%;
+  white-space: normal;
+}
+
+.hn-meta {
+  font-size: 0.9em;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  margin-bottom: 1.6vh;
+}
+
+.hn-body {
+  font-style: italic;
+  color: var(--dim);
+  margin-bottom: 2vh;
+  white-space: pre-wrap;
+}
+
+.hn-excerpt {
+  color: var(--article);
+  margin-bottom: 2vh;
+  padding-left: 1em;
+  border-left: 2px solid var(--muted);
+}
+
+.hn-excerpt-empty {
+  color: var(--dim);
+  font-style: italic;
+}
+
+.hn-excerpt-label {
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 0.6em;
+  display: block;
+}
+
+.hn-disc {
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin: 2vh 0 1.2vh;
+}
+
+.hn-comment {
+  margin-bottom: 1.1vh;
+}
+
+.hn-reply {
+  margin-left: 2.2em;
+  margin-bottom: 1.6vh;
+  color: var(--dim);
+}
+
+.hn-author {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 0.4em;
+}
+
+/* ── Footer ────────────────────────────────────────── */
+#foot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 1.3vh;
+}
+
+#source {
+  font-size: clamp(0.6rem, 0.75vw, 0.82rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+#status {
+  font-size: clamp(0.55rem, 0.68vw, 0.75rem);
+  letter-spacing: 0.05em;
+  color: var(--dim);
+}
+
+#foot-right {
+  display: flex;
+  align-items: baseline;
+  gap: 1.4em;
+}
+
+#next-btn {
+  background: none;
+  border: none;
+  padding: 0.2em 0;
+  font: inherit;
+  font-size: clamp(0.6rem, 0.75vw, 0.82rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+#next-btn:hover {
+  color: var(--accent);
+}
+
+#next-btn:disabled, #ban-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+#ban-btn {
+  background: none;
+  border: none;
+  padding: 0.2em 0;
+  font: inherit;
+  font-size: clamp(0.6rem, 0.75vw, 0.82rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+#ban-btn:hover {
+  color: #d05a5a;
+}
+
+#bar-track {
+  height: 2px;
+  background: var(--muted);
+  overflow: hidden;
+  border-radius: 1px;
+}
+
+#bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: background 0.8s ease;
+}
+
+@keyframes progress {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <div id="pill">
+      <span id="pill-dot"></span>
+      <span id="pill-text">Ambient</span>
+    </div>
+    <div id="clock">
+      <div id="clock-time">—:——</div>
+      <div id="clock-date">———————————</div>
+    </div>
+  </header>
+
+  <main id="main" class="out">
+    <h1 id="headline">Starting…</h1>
+    <div id="summary"></div>
+  </main>
+
+  <footer>
+    <div id="foot-row">
+      <div id="source"></div>
+      <div id="foot-right">
+        <div id="status">Initializing</div>
+        <button id="ban-btn"  type="button" title="Hide this item and never show it again">✕ Hide</button>
+        <button id="next-btn" type="button" title="Skip to next category">Next →</button>
+      </div>
+    </div>
+    <div id="bar-track">
+      <div id="bar-fill"></div>
+    </div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+// ── Config ─────────────────────────────────────────────
+const ROTATION_MS = 30 * 1000;
+const FADE_MS     = 850;
+const PROXY1      = 'https://api.allorigins.win/raw?url=';
+const PROXY2      = 'https://corsproxy.io/?';
+
+const CATS = [
+  { id: 'news',      label: 'Top News',  color: '#e07a5f', fn: fetchNews      },
+  { id: 'finance',   label: 'Finance',   color: '#3ec9a7', fn: fetchFinance   },
+  { id: 'wikipedia', label: 'Wikipedia', color: '#7c6af7', fn: fetchWikipedia },
+  { id: 'tech',      label: 'Tech',      color: '#f4a261', fn: fetchTech      },
+];
+
+let catIdx        = -1;
+let timer         = null;
+let rotationGen   = 0;
+let currentCatId  = null;
+let currentBanKey = null;
+
+// ── Banned list (persistent in localStorage, with TTL) ──
+// Schema bumped to v2 to invalidate any old string-only entries from v1.
+// Per-category TTLs: feeds churn daily; Wikipedia articles are permanent
+// so we hold the ban much longer (random API repeats are very rare).
+const BAN_STORE = 'ambient-banned-v2';
+const DAY = 24 * 60 * 60 * 1000;
+const BAN_TTL = {
+  news:      1  * DAY,
+  finance:   1  * DAY,
+  tech:      1  * DAY,
+  wikipedia: 90 * DAY,
+};
+
+const banned = (() => {
+  try {
+    const raw = localStorage.getItem(BAN_STORE);
+    if (raw) {
+      const obj = JSON.parse(raw);
+      const result = { news: [], finance: [], wikipedia: [], tech: [] };
+      for (const cat of Object.keys(result)) {
+        if (Array.isArray(obj[cat])) {
+          // Keep only well-formed {k, t} entries; drop anything else.
+          result[cat] = obj[cat].filter(e => e && typeof e === 'object' && 'k' in e && typeof e.t === 'number');
+        }
+      }
+      return result;
+    }
+  } catch (e) { /* fall through */ }
+  return { news: [], finance: [], wikipedia: [], tech: [] };
+})();
+
+function saveBanned() {
+  try { localStorage.setItem(BAN_STORE, JSON.stringify(banned)); } catch (e) {}
+}
+
+// Remove expired entries per category. Returns true if anything changed.
+function pruneBanned() {
+  let changed = false;
+  const now = Date.now();
+  for (const cat of Object.keys(banned)) {
+    const ttl = BAN_TTL[cat] || DAY;
+    const cutoff = now - ttl;
+    const before = banned[cat].length;
+    banned[cat] = banned[cat].filter(e => e.t >= cutoff);
+    if (banned[cat].length !== before) changed = true;
+  }
+  return changed;
+}
+
+// Prune at boot so isBanned() always reflects fresh state.
+if (pruneBanned()) saveBanned();
+
+function isBanned(catId, key) {
+  if (key == null || !banned[catId]) return false;
+  return banned[catId].some(e => e.k === key);
+}
+
+function banCurrent() {
+  if (currentBanKey == null || !currentCatId) return;
+  if (!banned[currentCatId]) banned[currentCatId] = [];
+  if (!banned[currentCatId].some(e => e.k === currentBanKey)) {
+    banned[currentCatId].push({ k: currentBanKey, t: Date.now() });
+  }
+  pruneBanned();
+  saveBanned();
+}
+
+// ── Utils ──────────────────────────────────────────────
+function strip(html) {
+  if (!html) return '';
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  return (d.textContent || '').trim();
+}
+
+function trunc(s, max) {
+  if (!s) return '';
+  s = s.trim();
+  if (!max || s.length <= max) return s;
+  return s.slice(0, max).replace(/\s\S*$/, '') + '…';
+}
+
+async function proxyGet(url) {
+  // Race both proxies — whichever responds first wins. allorigins is frequently
+  // slow (5–15s); corsproxy.io is usually fast (<1s). Sequential fallback meant
+  // every request paid the allorigins latency on its slow days.
+  const target = encodeURIComponent(url);
+  const one = (u) => fetch(u).then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  });
+  return Promise.any([
+    one(PROXY1 + target),
+    one(PROXY2 + target),
+  ]);
+}
+
+function rssItems(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('Invalid XML');
+  const els = Array.from(doc.querySelectorAll('item'));
+  if (!els.length) throw new Error('No items in feed');
+  return els.map(el => {
+    const titleEl = el.querySelector('title');
+    const descEl  = el.querySelector('description');
+    const linkEl  = el.querySelector('link');
+    return {
+      title: strip(titleEl && titleEl.textContent),
+      desc:  strip(descEl  && descEl.textContent),
+      url:   (linkEl && linkEl.textContent || '').trim(),
+    };
+  });
+}
+
+function rand(arr, n) {
+  const cap = Math.min(n || arr.length, arr.length);
+  return arr[Math.floor(Math.random() * cap)];
+}
+
+// Per-category ring buffer of recently shown titles to avoid repeats.
+const seen = { news: [], finance: [], tech: [] };
+const SEEN_CAP = { news: 8, finance: 8, tech: 10 };
+
+function pickFresh(catId, items, pool) {
+  // items: full candidate list; pool: how many of the top N to consider.
+  const top  = items.slice(0, Math.min(pool, items.length));
+  const ring = seen[catId];
+  const keyOf = it => it.url || it.title;
+  const notBanned = top.filter(it => !isBanned(catId, keyOf(it)));
+  if (!notBanned.length) throw new Error('All candidates banned');
+  const fresh = notBanned.filter(it => !ring.includes(it.title));
+  const pickFrom = fresh.length ? fresh : notBanned;
+  const picked = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  ring.push(picked.title);
+  while (ring.length > SEEN_CAP[catId]) ring.shift();
+  return picked;
+}
+
+// ── Fetchers ───────────────────────────────────────────
+async function fetchNews() {
+  const items = rssItems(await proxyGet('https://feeds.bbci.co.uk/news/rss.xml'));
+  const it    = pickFresh('news', items, 10);
+  return { headline: it.title, summary: trunc(it.desc, 700), source: 'BBC News', url: it.url, banKey: it.url || it.title };
+}
+
+async function fetchFinance() {
+  const feeds = [
+    { url: 'https://www.cnbc.com/id/15839135/device/rss/rss.html',          name: 'CNBC Markets' },
+    { url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories',    name: 'MarketWatch'  },
+    { url: 'https://www.cnbc.com/id/10000664/device/rss/rss.html',          name: 'CNBC Business'},
+    { url: 'https://finance.yahoo.com/news/rssindex',                       name: 'Yahoo Finance'},
+  ];
+  let lastErr;
+  for (const f of feeds) {
+    try {
+      const items = rssItems(await proxyGet(f.url));
+      const it = pickFresh('finance', items, 10);
+      // Finance RSS descriptions are short teasers; try to extract the actual article body.
+      const excerpt = it.url ? await fetchArticleExcerpt(it.url) : null;
+      const summary = excerpt || trunc(it.desc, 700) || '(no summary available)';
+      return { headline: it.title, summary, source: f.name, url: it.url, banKey: it.url || it.title };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+async function fetchWikipedia() {
+  // Single direct call: random article + plain-text extract up to 2000 chars.
+  // origin=* makes Wikipedia send CORS headers so no proxy needed.
+  const url = 'https://en.wikipedia.org/w/api.php' +
+    '?action=query&format=json&origin=*' +
+    '&generator=random&grnnamespace=0&grnlimit=1' +
+    '&prop=extracts|description|info&inprop=url' +
+    '&explaintext=1&exchars=2000&exlimit=1';
+
+  // Random API can't filter by ban list; retry up to 4 times if we hit a banned page.
+  let page = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const pages = data && data.query && data.query.pages;
+    if (!pages) throw new Error('No page in response');
+    const p = pages[Object.keys(pages)[0]];
+    if (!p || !p.title) throw new Error('Malformed page');
+    const candidateKey = p.fullurl || p.title;
+    if (!isBanned('wikipedia', candidateKey)) { page = p; break; }
+    page = p; // keep last as fallback if all 4 are banned
+  }
+
+  const extract = (page.extract || '').trim();
+  const pageUrl = page.fullurl ||
+    ('https://en.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')));
+  return {
+    headline: page.title,
+    summary:  extract || 'No extract available for this article.',
+    source:   page.description ? 'Wikipedia — ' + page.description : 'Wikipedia',
+    url:      pageUrl,
+    banKey:   pageUrl,
+  };
+}
+
+async function hnItem(id) {
+  const r = await fetch('https://hacker-news.firebaseio.com/v0/item/' + id + '.json');
+  if (!r.ok) return null;
+  return r.json();
+}
+
+// Fetch a clean text excerpt of an arbitrary article URL.
+// Chain (each tier only runs if the previous returned no usable text):
+//   1. Mozilla Readability run client-side on HTML fetched through the CORS proxy.
+//      Same algorithm that powers Firefox Reader View — no API key, no rate limit.
+//   2. Jina AI Reader (r.jina.ai) — handles bot-blocked / JS-rendered pages where
+//      Readability gets nothing. Anonymous tier is 20 RPM; we add a 10-min cooldown
+//      if it ever 429s. Since Readability covers most stories, Jina rarely fires.
+//   3. og:description meta tag — final fallback for anything still missing.
+
+let _readabilityP = null;
+function loadReadability() {
+  if (!_readabilityP) {
+    _readabilityP = import('https://esm.sh/@mozilla/readability@0.5.0')
+      .then(m => m.Readability)
+      .catch(err => { _readabilityP = null; throw err; });
+  }
+  return _readabilityP;
+}
+
+// Bot/anti-scrape interstitials that masquerade as article bodies.
+// If the extracted text matches any of these, treat the tier as failed
+// so the excerpt chain continues to the next fallback.
+const JUNK_PATTERNS = [
+  /performing security verification/i,
+  /verify(?:ing)? you are (?:not a bot|human)/i,
+  /checking your browser/i,
+  /enable (?:javascript|js) and cookies/i,
+  /just a moment/i,
+  /access denied/i,
+  /attention required/i,
+  /please (?:enable cookies|complete the security check)/i,
+  /cloudflare/i,
+  /are you a robot/i,
+  /this website uses a security service/i,
+  /ray id:/i,
+];
+
+function looksLikeJunk(text) {
+  if (!text) return true;
+  // Short responses from a protection page are almost always junk.
+  if (text.length < 200 && JUNK_PATTERNS.some(p => p.test(text))) return true;
+  // Even long pages: if they hit multiple junk patterns, it's a wall page.
+  let hits = 0;
+  for (const p of JUNK_PATTERNS) if (p.test(text)) hits++;
+  return hits >= 2;
+}
+
+async function tryReadability(url) {
+  try {
+    const html = await proxyGet(url);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    if (doc.head && !doc.querySelector('base')) {
+      const base = doc.createElement('base');
+      base.href = url;
+      doc.head.insertBefore(base, doc.head.firstChild);
+    }
+    const Readability = await loadReadability();
+    const article = new Readability(doc).parse();
+    const text = article && article.textContent && article.textContent.trim();
+    if (text && text.length > 80) {
+      const cleaned = text.replace(/\s*\n\s*\n\s*/g, '\n\n').replace(/[ \t]+/g, ' ').trim();
+      if (looksLikeJunk(cleaned)) {
+        console.warn('[excerpt] Readability got a bot-wall page for', url);
+        return null;
+      }
+      return trunc(cleaned, 700);
+    }
+  } catch (e) {
+    console.warn('[tech] Readability failed for', url, e);
+  }
+  return null;
+}
+
+const JINA_COOLDOWN_MS = 10 * 60 * 1000;
+let jinaCooldownUntil = 0;
+
+async function tryJina(url) {
+  if (Date.now() < jinaCooldownUntil) return null;
+  let res;
+  try {
+    res = await fetch('https://r.jina.ai/' + url, { headers: { 'Accept': 'text/plain' } });
+  } catch (e) {
+    return null;
+  }
+  if (res.status === 429) {
+    jinaCooldownUntil = Date.now() + JINA_COOLDOWN_MS;
+    console.warn('[tech] Jina rate-limited; cooling down ' + Math.round(JINA_COOLDOWN_MS / 60000) + 'min');
+    return null;
+  }
+  if (!res.ok) return null;
+  const text = await res.text();
+  // Strip Jina's preamble ("Title: …", "URL Source: …", "Markdown Content:") and basic markdown noise.
+  let body = text;
+  const marker = text.indexOf('Markdown Content:');
+  if (marker >= 0) body = text.slice(marker + 'Markdown Content:'.length);
+  body = body
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')       // images
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')    // link text → just text
+    .replace(/[#*_>`]/g, '')                    // basic md markers
+    .replace(/\n{3,}/g, '\n\n')                 // collapse blank lines
+    .trim();
+  if (body.length <= 80) return null;
+  if (looksLikeJunk(body)) {
+    console.warn('[excerpt] Jina got a bot-wall page for', url);
+    return null;
+  }
+  return trunc(body, 700);
+}
+
+async function tryOgDescription(url) {
+  try {
+    const html = await proxyGet(url);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const og =
+      doc.querySelector('meta[property="og:description"]') ||
+      doc.querySelector('meta[name="description"]') ||
+      doc.querySelector('meta[name="twitter:description"]');
+    const desc = og && og.getAttribute('content');
+    if (desc && desc.trim().length > 30) return trunc(strip(desc), 400);
+  } catch (e) { /* give up */ }
+  return null;
+}
+
+async function fetchArticleExcerpt(url) {
+  if (!url) return null;
+  return (await tryReadability(url))
+      || (await tryJina(url))
+      || (await tryOgDescription(url));
+}
+
+async function fetchTech() {
+  const idsRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
+  if (!idsRes.ok) throw new Error('HTTP ' + idsRes.status);
+  const ids = await idsRes.json();
+  // Try up to 5 fresh IDs from the top 20 so we skip ones we've shown recently.
+  const ring = seen.tech;
+  const pool = ids.slice(0, Math.min(20, ids.length))
+                  .filter(id => !isBanned('tech', id));
+  if (!pool.length) throw new Error('All top HN items are banned');
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  let item = null;
+  for (let i = 0; i < Math.min(5, pool.length); i++) {
+    const candidate = await hnItem(pool[i]);
+    if (!candidate || !candidate.title) continue;
+    if (!ring.includes(candidate.title)) { item = candidate; break; }
+    if (!item) item = candidate;
+  }
+  if (!item) throw new Error('No HN items resolved');
+  ring.push(item.title);
+  while (ring.length > SEEN_CAP.tech) ring.shift();
+
+  // Fetch top 2 comments + 1 reply each, AND the article excerpt — all in parallel.
+  const commentIds = (item.kids || []).slice(0, 2);
+  const commentsP = Promise.all(commentIds.map(async cid => {
+    const c = await hnItem(cid);
+    if (!c || c.deleted || c.dead || !c.text) return null;
+    let reply = null;
+    const replyId = (c.kids || [])[0];
+    if (replyId) {
+      const r = await hnItem(replyId);
+      if (r && !r.deleted && !r.dead && r.text) {
+        reply = { author: r.by || 'anon', text: trunc(strip(r.text), 220) };
+      }
+    }
+    return { author: c.by || 'anon', text: trunc(strip(c.text), 280), reply };
+  }));
+  // excerpt semantics:
+  //   undefined → no item.url (self-post); don't render the section
+  //   null      → tried but failed (Readability + og:description both came back empty)
+  //   string    → got article text
+  const excerptP = item.url
+    ? fetchArticleExcerpt(item.url).catch(() => null)
+    : Promise.resolve(undefined);
+
+  const [commentsRaw, excerpt] = await Promise.all([commentsP, excerptP]);
+  const comments = commentsRaw.filter(Boolean);
+
+  return {
+    headline: item.title || '(untitled)',
+    source:   'Hacker News',
+    url:      item.url || ('https://news.ycombinator.com/item?id=' + item.id),
+    banKey:   item.id,
+    render:   (el) => renderHN(el, item, comments, excerpt),
+  };
+}
+
+function renderHN(container, item, comments, excerpt) {
+  container.textContent = '';
+
+  const meta = document.createElement('div');
+  meta.className = 'hn-meta';
+  meta.textContent = (item.score || 0) + ' points · ' +
+                     (item.descendants || 0) + ' comments · by ' +
+                     (item.by || 'anon');
+  container.appendChild(meta);
+
+  if (item.text) {
+    const body = document.createElement('div');
+    body.className = 'hn-body';
+    body.textContent = trunc(strip(item.text), 500);
+    container.appendChild(body);
+  }
+
+  if (excerpt) {
+    const ex = document.createElement('div');
+    ex.className = 'hn-excerpt';
+    const lbl = document.createElement('span');
+    lbl.className = 'hn-excerpt-label';
+    lbl.textContent = 'Excerpt';
+    ex.appendChild(lbl);
+    ex.appendChild(document.createTextNode(excerpt));
+    container.appendChild(ex);
+  } else if (excerpt === null) {
+    const ex = document.createElement('div');
+    ex.className = 'hn-excerpt hn-excerpt-empty';
+    const lbl = document.createElement('span');
+    lbl.className = 'hn-excerpt-label';
+    lbl.textContent = 'Excerpt';
+    ex.appendChild(lbl);
+    ex.appendChild(document.createTextNode('(no preview available for this link)'));
+    container.appendChild(ex);
+  }
+
+  if (!comments.length) return;
+
+  const disc = document.createElement('div');
+  disc.className = 'hn-disc';
+  disc.textContent = 'Discussion';
+  container.appendChild(disc);
+
+  for (const c of comments) {
+    const cEl = document.createElement('div');
+    cEl.className = 'hn-comment';
+    const au = document.createElement('span');
+    au.className = 'hn-author';
+    au.textContent = c.author + ':';
+    cEl.appendChild(au);
+    cEl.appendChild(document.createTextNode(' ' + c.text));
+    container.appendChild(cEl);
+
+    if (c.reply) {
+      const rEl = document.createElement('div');
+      rEl.className = 'hn-reply';
+      const ra = document.createElement('span');
+      ra.className = 'hn-author';
+      ra.textContent = '↳ ' + c.reply.author + ':';
+      rEl.appendChild(ra);
+      rEl.appendChild(document.createTextNode(' ' + c.reply.text));
+      container.appendChild(rEl);
+    }
+  }
+}
+
+// ── DOM refs ───────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const $main      = $('main');
+const $pillText  = $('pill-text');
+const $headline  = $('headline');
+const $summary   = $('summary');
+const $source    = $('source');
+const $status    = $('status');
+const $bar       = $('bar-fill');
+const $clockTime = $('clock-time');
+const $clockDate = $('clock-date');
+
+// ── Clock ──────────────────────────────────────────────
+(function clock() {
+  const tick = () => {
+    const n = new Date();
+    $clockTime.textContent = n.toLocaleTimeString('en-US', {
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+    $clockDate.textContent = n.toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    });
+  };
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// ── Progress bar ───────────────────────────────────────
+function startBar() {
+  $bar.style.animation = 'none';
+  void $bar.offsetWidth; // force reflow so animation restarts
+  $bar.style.animation = 'progress ' + (ROTATION_MS / 1000) + 's linear forwards';
+}
+
+// ── Rotate ─────────────────────────────────────────────
+// We use a generation counter rather than a single in-flight flag so the user
+// can always click Next, even while a previous rotation is mid-fetch (which can
+// take a while if Readability/Jina are involved). Each rotate() bumps the
+// counter; any older in-flight rotation that comes back to write DOM finds
+// itself superseded and bails silently. Ban button is still disabled mid-rotation
+// since it's ambiguous which item it would ban while a new one is loading.
+function applyContent(cat, data) {
+  currentCatId  = cat.id;
+  currentBanKey = (data && !data.error) ? (data.banKey || null) : null;
+  if (data.error) {
+    console.warn('[' + cat.id + ']', data.error);
+    $headline.textContent = 'Content temporarily unavailable';
+    $summary.textContent  = 'Will retry on next rotation…';
+    $source.textContent   = cat.label;
+    $status.textContent   = 'Fetch failed — retrying next cycle';
+  } else {
+    const title = data.headline || '—';
+    $headline.textContent = '';
+    if (data.url) {
+      const a = document.createElement('a');
+      a.href   = data.url;
+      a.target = '_blank';
+      a.rel    = 'noopener noreferrer';
+      a.textContent = title;
+      $headline.appendChild(a);
+    } else {
+      $headline.textContent = title;
+    }
+    if (typeof data.render === 'function') {
+      data.render($summary);
+    } else {
+      $summary.textContent = data.summary || '';
+    }
+    $source.textContent   = data.source   || cat.label;
+    $status.textContent   = 'Updated ' + new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit', minute: '2-digit',
+    });
+  }
+  const $ban = document.getElementById('ban-btn');
+  if ($ban) $ban.disabled = !currentBanKey;
+}
+
+// Bail-out counter: if every category fails in a row, stop hot-skipping and
+// show the error so we don't burn CPU spinning on a totally offline machine.
+let consecutiveFailures = 0;
+
+async function rotate(init) {
+  const myGen = ++rotationGen;
+  clearTimeout(timer);
+
+  const $ban = document.getElementById('ban-btn');
+  if ($ban) $ban.disabled = true;
+
+  // Drop any ban entries that have aged out of their per-category TTL,
+  // so a display left running for days keeps the localStorage list trim.
+  if (pruneBanned()) saveBanned();
+
+  catIdx = (catIdx + 1) % CATS.length;
+  let cat = CATS[catIdx];
+  let fetchP = cat.fn().catch(err => ({ error: err }));
+
+  // Fade out IMMEDIATELY — never block the visual transition on the fetch.
+  if (!init) {
+    $main.classList.add('out');
+    await new Promise(r => setTimeout(r, FADE_MS));
+    if (myGen !== rotationGen) return;
+  }
+
+  // After the fade, try the current category. If it already settled with an
+  // error, skip to the next category WITHOUT re-fading (we're still .out).
+  // Loop until we get a success, a still-pending fetch (PENDING), or we've
+  // exhausted every category in this attempt.
+  const PENDING = Symbol();
+  let probe;
+  let attempts = 0;
+
+  while (true) {
+    // Swap visual identity for whichever category we're currently trying.
+    document.documentElement.style.setProperty('--accent', cat.color);
+    $pillText.textContent = cat.label;
+    $main.classList.toggle('article', cat.id === 'wikipedia');
+    $main.classList.toggle('thread',  cat.id === 'tech');
+
+    probe = await Promise.race([
+      fetchP,
+      new Promise(r => setTimeout(() => r(PENDING), 0)),
+    ]);
+    if (myGen !== rotationGen) return;
+
+    if (probe === PENDING || !probe.error) break;
+
+    // Errored fast — skip to next category without re-fading.
+    console.warn('[' + cat.id + '] fast error, skipping:', probe.error);
+    consecutiveFailures++;
+    attempts++;
+    if (attempts >= CATS.length) {
+      // Every category failed this cycle — surface the error and stop spinning.
+      break;
+    }
+    catIdx = (catIdx + 1) % CATS.length;
+    cat = CATS[catIdx];
+    fetchP = cat.fn().catch(err => ({ error: err }));
+  }
+
+  if (probe !== PENDING) {
+    applyContent(cat, probe);
+    if (!probe.error) consecutiveFailures = 0;
+  } else {
+    // Show loading placeholder so the fade-in feels responsive.
+    $headline.textContent = cat.label + '…';
+    $summary.textContent  = '';
+    $source.textContent   = cat.label;
+    $status.textContent   = 'Fetching…';
+  }
+
+  $main.classList.remove('out');
+  startBar();
+  timer = setTimeout(() => rotate(false), ROTATION_MS);
+
+  // If we showed a placeholder, swap in the real content when the fetch lands.
+  // If it errors on arrival, advance immediately instead of holding the failure
+  // on screen — unless we've already cycled through every category.
+  if (probe === PENDING) {
+    const data = await fetchP;
+    if (myGen !== rotationGen) return;
+    if (data.error) {
+      consecutiveFailures++;
+      console.warn('[' + cat.id + '] late error:', data.error);
+      if (consecutiveFailures < CATS.length) {
+        // Skip immediately — no waiting on the failure screen.
+        return rotate(false);
+      }
+      // Everything's down: show the error so we stop hammering.
+      applyContent(cat, data);
+    } else {
+      consecutiveFailures = 0;
+      applyContent(cat, data);
+    }
+  }
+}
+
+document.getElementById('next-btn').addEventListener('click', () => rotate(false));
+document.getElementById('ban-btn').addEventListener('click',  () => { banCurrent(); rotate(false); });
+
+rotate(true);
+</script>
+</body>
+</html>
